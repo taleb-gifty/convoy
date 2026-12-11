@@ -8,7 +8,12 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    // Netlify DB sets NETLIFY_DATABASE_URL; locally use DATABASE_URL in .env.
-    url: process.env.DATABASE_URL ?? process.env.NETLIFY_DATABASE_URL ?? "",
+    // Locally: DATABASE_URL in .env. On Netlify DB (Neon), migrations use the
+    // direct (unpooled) connection; the app itself uses the pooled one (src/lib/db.ts).
+    url:
+      process.env.DATABASE_URL ??
+      process.env.NETLIFY_DATABASE_URL_UNPOOLED ??
+      process.env.NETLIFY_DATABASE_URL ??
+      "",
   },
 });
