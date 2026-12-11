@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  OFFICER
+}
+
+enum MovementStatus {
+  DRAFT
+  FINALIZED
+  BOARDING
+  COMPLETED
+}
+
+enum VehicleState {
+  MOVING
+  PARKED
+}
+
+enum AssignmentRole {
+  DRIVER
+  PASSENGER
+}
+
+enum AttendanceStatus {
+  PLANNED
+  BOARDED
+  ABSENT
+  NOT_CHECKED_IN
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  role         Role
+  passwordHash String
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model City {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  createdAt DateTime   @default(now())
+  fromMoves Movement[] @relation("from")
+  toMoves   Movement[] @relation("to")
+}
+
+/// Drivers (from the vehicle file) and passengers (from dated files) share this table.
+/// The id is the stable person ID from the files, e.g. E003 or P001.
+model Person {
+  id          String       @id
+  fullName    String
+  age         Int?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  vehicles    Vehicle[]
+  assignments Assignment[]
+  fileRows    PassengerFileRow[]
+}
+
+model Vehicle {
+  id                 String            @id
+  make               String
+  plate              String            @unique
+  capacityInclDriver Int
+  driverId           String?
+  driver             Person?           @relation(fields: [driverId], references: [id])
+  active             Boolean           @default(true)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  movementVehicles   MovementVehicle[]
+}
+
+model PassengerFile {
+  id           String             @id @default(cuid())
+  filename     String
+  movementDate DateTime           @db.Date
+  uploadedById String?
+  uploadedAt   DateTime           @default(now())
+  rows         PassengerFileRow[]
+  movements    Movement[]
+}
+
+model PassengerFileRow {
+  id       String        @id @default(cuid())
+  fileId   String
+  file     PassengerFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  personId String
+  person   Person        @relation(fields: [personId], references: [id])
+  fullName String
+  age      Int?
+
+  @@unique([fileId, personId])
+}
+
+model Movement {
+  id           String            @id @default(cuid())
+  date         DateTime          @db.Date
+  time         String // HH:MM, local time
+  fromCityId   String
+  fromCity     City              @relation("from", fields: [fromCityId], references: [id])
+  toCityId     String
+  toCity       City              @relation("to", fields: [toCityId], references: [id])
+  fileId       String
+  file         PassengerFile     @relation(fields: [fileId], references: [id])
+  status       MovementStatus    @default(DRAFT)
+  departedAt   DateTime?
+  arrivedAt    DateTime?
+  finalizedAt  DateTime?
+  onboardedAt  DateTime?
+  notes        String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  vehicles     MovementVehicle[]
+  assignments  Assignment[]
+
+  @@index([date])
+}
+
+/// Snapshot of a vehicle and its driver for one movement.
+model MovementVehicle {
+  id                 String        @id @default(cuid())
+  movementId         String
+  movement           Movement      @relation(fields: [movementId], references: [id], onDelete: Cascade)
+  vehicleId          String
+  vehicle            Vehicle       @relation(fields: [vehicleId], references: [id])
+  make               String
+  plate              String
+  capacityInclDriver Int
+  driverId           String?
+  driverName         String?
+  state              VehicleState  @default(MOVING)
+  sortOrder          Int           @default(0)
+  assignments        Assignment[]
+
+  @@unique([movementId, vehicleId])
+}
+
+model Assignment {
+  id                String            @id @default(cuid())
+  movementId        String
+  movement          Movement          @relation(fields: [movementId], references: [id], onDelete: Cascade)
+  personId          String
+  person            Person            @relation(fields: [personId], references: [id])
+  fullName          String
+  role              AssignmentRole
+  movementVehicleId String?
+  movementVehicle   MovementVehicle?  @relation(fields: [movementVehicleId], references: [id], onDelete: SetNull)
+  status            AttendanceStatus  @default(PLANNED)
+  checkedAt         DateTime?
+
+  @@unique([movementId, personId])
+  @@index([personId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  at         DateTime @default(now())
+  userId     String?
+  userEmail  String?
+  action     String
+  entity     String
+  entityId   String?
+  details    Json?
+
+  @@index([at])
+  @@index([entity, entityId])
+}
