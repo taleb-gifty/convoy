@@ -1,6 +1,6 @@
 // Convoy service worker: keeps the check-in pages usable without a connection.
 // Data changes are queued in IndexedDB by the page itself, not here.
-const VERSION = "convoy-v1";
+const VERSION = "convoy-v2";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 

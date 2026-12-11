@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { ArrowRight, CheckCircle2, FileSpreadsheet, FileUp, Sparkles } from "lucide-react";
 import { db } from "@/lib/db";
 import { prettyDate } from "@/lib/format";
 import { createMovement } from "@/server/movements";
 import { MessageForm, Submit } from "@/components/forms";
+import { Alert, EmptyState, PageHeader, Route } from "@/components/ui";
 
 export const metadata = { title: "New movement" };
 
@@ -27,57 +29,114 @@ export default async function NewMovementPage({ searchParams }: PageProps<"/move
   const defFrom = last ? last.toCityId : (tyre?.id ?? cities[0]?.id);
   const defTo = last ? last.fromCityId : (beirut?.id ?? cities[1]?.id);
 
+  const crumbs = [{ href: "/movements", label: "Movements" }];
+
   if (files.length === 0) {
     return (
-      <div className="card max-w-xl">
-        <h1 className="h1 mb-2">New movement</h1>
-        <p>Upload a passenger file first. <Link className="underline" href="/files">Go to passenger files</Link>.</p>
-      </div>
+      <>
+        <PageHeader title="New movement" crumbs={crumbs} />
+        <div className="card">
+          <EmptyState icon={FileSpreadsheet} title="Upload a passenger file first" action={<Link href="/files" className="btn btn-primary"><FileUp />Upload passenger file</Link>}>
+            Each movement is created from a dated passenger list.
+          </EmptyState>
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="card max-w-xl space-y-4">
-      <h1 className="h1">New movement</h1>
-      {vehicles === 0 && <p className="text-sm text-red-700">There are no active vehicles. <Link className="underline" href="/vehicles">Upload the vehicle file</Link> first.</p>}
-      {cities.length < 2 && <p className="text-sm text-red-700">Add at least two <Link className="underline" href="/cities">cities</Link> first.</p>}
-      <MessageForm action={createMovement} className="space-y-3">
-        <div>
-          <label className="label" htmlFor="fileId">Passenger file (sets the date)</label>
-          <select className="input" id="fileId" name="fileId" defaultValue={selected?.id}>
-            {files.map((f) => (
-              <option key={f.id} value={f.id}>
-                {prettyDate(f.movementDate)} · {f.filename} · {f._count.rows} passengers{f.movements.length ? ` · used ${f.movements.length}×` : ""}
-              </option>
-            ))}
-          </select>
-        </div>
-        {last && (
-          <p className="muted">
-            This file already has a movement ({last.fromCity.name} → {last.toCity.name} at {last.time}). The return direction is pre-filled.
-          </p>
-        )}
-        <div className="grid grid-cols-3 gap-3">
-          <div>
-            <label className="label" htmlFor="time">Time</label>
-            <input className="input" id="time" name="time" type="time" required defaultValue={last ? "" : "07:00"} />
+    <>
+      <PageHeader title="New movement" description="Pick the passenger list and the route. Everyone is seated automatically." crumbs={crumbs} />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <MessageForm action={createMovement} className="space-y-6 lg:col-span-2">
+          {vehicles === 0 && <Alert tone="error" title="No active vehicles">Upload the <Link className="underline" href="/vehicles">vehicle file</Link> first.</Alert>}
+          {cities.length < 2 && <Alert tone="error" title="Not enough cities">Add at least two <Link className="underline" href="/cities">cities</Link> first.</Alert>}
+
+          <section className="card">
+            <h2 className="h2">1. Passenger list</h2>
+            <p className="mb-4 text-sm text-slate-500">The file&apos;s date becomes the movement date.</p>
+            <input type="hidden" name="fileId" value={selected.id} />
+            <div className="grid max-h-80 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+              {files.map((f) => {
+                const on = f.id === selected.id;
+                return (
+                  <Link
+                    key={f.id}
+                    href={`/movements/new?file=${f.id}`}
+                    scroll={false}
+                    replace
+                    className={`relative rounded-xl border p-3.5 transition-colors ${on ? "border-brand-500 bg-brand-50/60 ring-1 ring-brand-500" : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"}`}
+                  >
+                    {on && <CheckCircle2 className="absolute top-3 right-3 size-5 text-brand-600" />}
+                    <div className="font-semibold text-ink">{prettyDate(f.movementDate)}</div>
+                    <div className="mt-0.5 truncate font-mono text-xs text-slate-500">{f.filename}</div>
+                    <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                      <span className="rounded-full bg-white px-2 py-0.5 text-slate-600 ring-1 ring-slate-200">{f._count.rows} passengers</span>
+                      {f.movements.length > 0 && (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 ring-1 ring-amber-200">used {f.movements.length}×</span>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="card">
+            <h2 className="h2">2. Route and time</h2>
+            {last ? (
+              <p className="mb-4 flex items-center gap-1.5 text-sm text-brand-700">
+                <Sparkles className="size-4" />
+                Return trip pre-filled: this file already has <Route from={last.fromCity.name} to={last.toCity.name} className="font-medium" /> at {last.time}.
+              </p>
+            ) : (
+              <p className="mb-4 text-sm text-slate-500">Where are they going, and when do they leave?</p>
+            )}
+            <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr_10rem] sm:items-end" key={selected.id}>
+              <div>
+                <label className="label" htmlFor="fromCityId">From</label>
+                <select className="input" id="fromCityId" name="fromCityId" defaultValue={defFrom}>
+                  {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+              <ArrowRight className="mb-2.5 hidden size-4 text-slate-400 sm:block" />
+              <div>
+                <label className="label" htmlFor="toCityId">To</label>
+                <select className="input" id="toCityId" name="toCityId" defaultValue={defTo}>
+                  {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor="time">Departure time</label>
+                <input className="input" id="time" name="time" type="time" required defaultValue={last ? "" : "07:00"} />
+              </div>
+            </div>
+          </section>
+
+          <div className="flex justify-end">
+            <Submit className="btn btn-primary btn-lg" pendingText="Seating passengers…">Create movement<ArrowRight /></Submit>
           </div>
-          <div>
-            <label className="label" htmlFor="fromCityId">From</label>
-            <select className="input" id="fromCityId" name="fromCityId" defaultValue={defFrom}>
-              {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+        </MessageForm>
+
+        <aside className="space-y-4">
+          <div className="card bg-slate-50/50">
+            <h3 className="text-sm font-semibold text-ink">What happens next</h3>
+            <ol className="mt-3 space-y-3 text-sm text-slate-600">
+              {[
+                `All ${vehicles} active vehicles are added, each with its driver.`,
+                "Passengers are spread evenly across the vehicles.",
+                "You review the seating, park vehicles you don't need, and finalize.",
+                "The boarding officer checks everyone in on the day.",
+              ].map((t, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand-700">{i + 1}</span>
+                  {t}
+                </li>
+              ))}
+            </ol>
           </div>
-          <div>
-            <label className="label" htmlFor="toCityId">To</label>
-            <select className="input" id="toCityId" name="toCityId" defaultValue={defTo}>
-              {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </div>
-        </div>
-        <p className="muted">All active vehicles are added and passengers are seated automatically. You can adjust seating next.</p>
-        <Submit>Create movement</Submit>
-      </MessageForm>
-    </div>
+        </aside>
+      </div>
+    </>
   );
 }

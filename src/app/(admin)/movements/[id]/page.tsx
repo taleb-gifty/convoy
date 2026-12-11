@@ -1,12 +1,45 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  CalendarDays,
+  Check,
+  ClipboardCheck,
+  Clock,
+  FileDown,
+  FileSpreadsheet,
+  Pencil,
+  Printer,
+  Trash2,
+  UserCheck,
+  UserX,
+  Users,
+  Bus,
+  Navigation,
+  Flag,
+  HelpCircle,
+} from "lucide-react";
 import { db } from "@/lib/db";
 import { prettyDate, prettyDateTime, prettyTime } from "@/lib/format";
 import { deleteMovementAction, updateMovementDetails } from "@/server/movements";
 import { MessageForm, Submit } from "@/components/forms";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { StatusBadge } from "@/components/StatusBadge";
+import { PageHeader, Route, StatCard } from "@/components/ui";
 import { movementRow } from "@/lib/report";
 import { SeatingBoard } from "./SeatingBoard";
+
+export async function generateMetadata({ params }: PageProps<"/movements/[id]">) {
+  const { id } = await params;
+  const m = await db.movement.findUnique({ where: { id }, include: { fromCity: true, toCity: true } });
+  return { title: m ? `${m.fromCity.name} to ${m.toCity.name}, ${prettyDate(m.date)}` : "Movement" };
+}
+
+const STEPS = [
+  { key: "DRAFT", label: "Draft", hint: "Seating" },
+  { key: "FINALIZED", label: "Finalized", hint: "Ready for check-in" },
+  { key: "BOARDING", label: "Boarding", hint: "Check-in started" },
+  { key: "COMPLETED", label: "Completed", hint: "Counted in reports" },
+] as const;
 
 export default async function MovementPage({ params }: PageProps<"/movements/[id]">) {
   const { id } = await params;
@@ -27,64 +60,98 @@ export default async function MovementPage({ params }: PageProps<"/movements/[id
     vehicles: m.vehicles.map((v) => ({ state: v.state, driverId: v.driverId })),
     assignments: m.assignments.map((a) => ({ personId: a.personId, fullName: a.fullName, role: a.role, status: a.status })),
   });
+  const stepIndex = STEPS.findIndex((s) => s.key === m.status);
+  const stepTimes: Record<string, Date | null> = { FINALIZED: m.finalizedAt, COMPLETED: m.onboardedAt };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="muted"><Link href="/movements" className="hover:underline">Movements</Link> /</div>
-          <h1 className="h1">
-            {prettyDate(m.date)} · {m.time} · {m.fromCity.name} → {m.toCity.name} <StatusBadge status={m.status} />
-          </h1>
-          <p className="muted">
-            From <span className="font-mono text-xs">{m.file.filename}</span>
-            {m.finalizedAt && <> · finalized {prettyDateTime(m.finalizedAt)}</>}
-            {m.onboardedAt && <> · onboarding finished {prettyDateTime(m.onboardedAt)}</>}
-          </p>
-        </div>
-        <div className="no-print flex flex-wrap gap-2">
-          {m.status !== "DRAFT" && (
-            <>
-              <Link className="btn" href={`/manifest/${m.id}`}>Manifests</Link>
-              <a className="btn" href={`/api/manifest/${m.id}`}>Manifests PDF</a>
-              <Link className="btn" href={`/checkin/${m.id}`}>Open check-in</Link>
-            </>
-          )}
-          {m.status !== "COMPLETED" && (
-            <details className="relative">
-              <summary className="btn cursor-pointer list-none">Edit details</summary>
-              <MessageForm action={updateMovementDetails} className="absolute right-0 z-10 mt-2 grid w-64 gap-2 rounded-md border border-slate-200 bg-white p-3 shadow-md">
+    <>
+      <PageHeader
+        crumbs={[{ href: "/movements", label: "Movements" }]}
+        title={<><Route from={m.fromCity.name} to={m.toCity.name} /><StatusBadge status={m.status} /></>}
+        meta={
+          <>
+            <span className="flex items-center gap-1.5"><CalendarDays className="size-4 text-slate-400" />{prettyDate(m.date)}</span>
+            <span className="flex items-center gap-1.5"><Clock className="size-4 text-slate-400" />{m.time}</span>
+            <span className="flex items-center gap-1.5"><FileSpreadsheet className="size-4 text-slate-400" /><span className="font-mono text-xs">{m.file.filename}</span></span>
+          </>
+        }
+        actions={
+          <>
+            {m.status !== "DRAFT" && (
+              <>
+                <Link className="btn" href={`/manifest/${m.id}`}><Printer />Manifests</Link>
+                <a className="btn" href={`/api/manifest/${m.id}`}><FileDown />PDF</a>
+                <a className="btn btn-primary" href={`/checkin/${m.id}`}><ClipboardCheck />Open check-in</a>
+              </>
+            )}
+            {m.status !== "COMPLETED" && (
+              <details className="group relative">
+                <summary className="btn cursor-pointer list-none"><Pencil />Edit</summary>
+                <MessageForm action={updateMovementDetails} className="popover absolute right-0 z-30 mt-2 grid w-72 gap-3">
+                  <input type="hidden" name="id" value={m.id} />
+                  <div className="text-sm font-semibold text-ink">Edit movement</div>
+                  <label className="label">Departure time<input className="input" type="time" name="time" defaultValue={m.time} /></label>
+                  <label className="label">From
+                    <select className="input" name="fromCityId" defaultValue={m.fromCityId}>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                  </label>
+                  <label className="label">To
+                    <select className="input" name="toCityId" defaultValue={m.toCityId}>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                  </label>
+                  <Submit className="btn btn-primary">Save changes</Submit>
+                </MessageForm>
+              </details>
+            )}
+            {(m.status === "DRAFT" || m.status === "FINALIZED") && (
+              <form action={deleteMovementAction}>
                 <input type="hidden" name="id" value={m.id} />
-                <label className="label">Time<input className="input" type="time" name="time" defaultValue={m.time} /></label>
-                <label className="label">From
-                  <select className="input" name="fromCityId" defaultValue={m.fromCityId}>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-                </label>
-                <label className="label">To
-                  <select className="input" name="toCityId" defaultValue={m.toCityId}>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-                </label>
-                <Submit className="btn btn-primary btn-sm">Save</Submit>
-              </MessageForm>
-            </details>
-          )}
-          {(m.status === "DRAFT" || m.status === "FINALIZED") && (
-            <form action={deleteMovementAction}>
-              <input type="hidden" name="id" value={m.id} />
-              <Submit className="btn btn-danger">Delete</Submit>
-            </form>
-          )}
-        </div>
-      </div>
+                <ConfirmButton
+                  className="btn btn-danger btn-icon"
+                  ariaLabel="Delete movement"
+                  title="Delete this movement?"
+                  body={`${m.fromCity.name} to ${m.toCity.name} on ${prettyDate(m.date)} and its seating will be deleted. The passenger file stays.`}
+                  confirmLabel="Delete movement"
+                >
+                  <Trash2 />
+                </ConfirmButton>
+              </form>
+            )}
+          </>
+        }
+      />
+
+      <ol className="card mb-6 grid grid-cols-2 gap-x-4 gap-y-4 p-4 sm:grid-cols-4">
+        {STEPS.map((s, i) => {
+          const done = i < stepIndex || m.status === "COMPLETED";
+          const current = i === stepIndex && m.status !== "COMPLETED";
+          const when = stepTimes[s.key];
+          return (
+            <li key={s.key} className="flex items-center gap-3">
+              <span
+                className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                  done ? "bg-brand-600 text-white" : current ? "bg-brand-50 text-brand-700 ring-2 ring-brand-500" : "bg-slate-100 text-slate-400"
+                }`}
+              >
+                {done ? <Check className="size-4" /> : i + 1}
+              </span>
+              <div className="min-w-0">
+                <div className={`text-sm font-semibold ${done || current ? "text-ink" : "text-slate-400"}`}>{s.label}</div>
+                <div className="truncate text-xs text-slate-500">{when ? prettyDateTime(when) : s.hint}</div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
 
       {(m.status === "BOARDING" || m.status === "COMPLETED") && (
-        <div className="card grid grid-cols-2 gap-3 text-sm sm:grid-cols-4 lg:grid-cols-8">
-          <Stat label="Planned" v={row.planned} />
-          <Stat label="Boarded" v={row.boarded} />
-          <Stat label="Passengers" v={row.passengers} />
-          <Stat label="Absent" v={row.absent} />
-          <Stat label="Not checked in" v={row.notCheckedIn} />
-          <Stat label="Vehicles moved" v={row.vehiclesMoved} />
-          <Stat label="Departed" v={prettyTime(m.departedAt)} />
-          <Stat label="Arrived" v={prettyTime(m.arrivedAt)} />
+        <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-8">
+          <StatCard label="Planned" value={row.planned} icon={Users} tone="slate" />
+          <StatCard label="Boarded" value={row.boarded} icon={UserCheck} tone="green" />
+          <StatCard label="Passengers" value={row.passengers} icon={Users} />
+          <StatCard label="Absent" value={row.absent} icon={UserX} tone="red" />
+          <StatCard label="Not checked in" value={row.notCheckedIn} icon={HelpCircle} tone="amber" />
+          <StatCard label="Vehicles moved" value={row.vehiclesMoved} icon={Bus} />
+          <StatCard label="Departed" value={<span className="text-2xl">{prettyTime(m.departedAt)}</span>} icon={Navigation} tone="slate" />
+          <StatCard label="Arrived" value={<span className="text-2xl">{prettyTime(m.arrivedAt)}</span>} icon={Flag} tone="slate" />
         </div>
       )}
 
@@ -99,15 +166,6 @@ export default async function MovementPage({ params }: PageProps<"/movements/[id
           id: a.id, personId: a.personId, fullName: a.fullName, role: a.role, movementVehicleId: a.movementVehicleId, status: a.status,
         }))}
       />
-    </div>
-  );
-}
-
-function Stat({ label, v }: { label: string; v: React.ReactNode }) {
-  return (
-    <div>
-      <div className="muted text-xs">{label}</div>
-      <div className="font-semibold tabular-nums">{v}</div>
-    </div>
+    </>
   );
 }

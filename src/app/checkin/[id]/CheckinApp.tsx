@@ -1,9 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Bus,
+  Check,
+  CheckCircle2,
+  CircleParking,
+  CloudOff,
+  Flag,
+  Loader2,
+  Navigation,
+  Search,
+  TriangleAlert,
+  UserCheck,
+  UserX,
+  X,
+} from "lucide-react";
 import { applyLocal, needSeat, seatedIn, seats, suggestVehicle, type Op, type Snapshot } from "@/lib/checkin";
 import { dequeue, enqueue, loadSnapshot, pending, saveSnapshot } from "@/lib/offlineStore";
 import { prettyDate, prettyTime } from "@/lib/format";
+import { confirmDialog, toast } from "@/components/feedback";
+import { Avatar, Progress, Route } from "@/components/ui";
 
 type DistOp<T> = T extends Op ? Omit<T, "opId" | "at"> : never;
 type NewOp = DistOp<Op>;
@@ -112,18 +130,30 @@ export function CheckinApp({ movementId }: { movementId: string }) {
     const next = clone(snap);
     const err = applyLocal(next, op);
     if (err) {
-      setNotice({ tone: "error", text: err });
+      toast(err, "error");
       return;
     }
-    setNotice(null);
     setSnap(next);
     await enqueue(movementId, op);
     setQueued((n) => n + 1);
     sync();
   }
 
-  if (loadError && !snap) return <div className="card text-red-700">{loadError}</div>;
-  if (!snap) return <div className="card muted">Loading…</div>;
+  if (loadError && !snap)
+    return (
+      <div className="card flex flex-col items-center gap-3 py-10 text-center">
+        <CloudOff className="size-8 text-slate-400" />
+        <p className="font-medium text-ink">{loadError}</p>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/checkin" className="btn">Back to the list</a>
+      </div>
+    );
+  if (!snap)
+    return (
+      <div className="flex items-center justify-center gap-2 py-16 text-slate-500">
+        <Loader2 className="size-5 animate-spin" />Loading movement…
+      </div>
+    );
 
   const m = snap.movement;
   const locked = m.status === "COMPLETED";
@@ -136,60 +166,87 @@ export function CheckinApp({ movementId }: { movementId: string }) {
   const q = query.trim().toLowerCase();
   const match = (name: string, id: string) => !q || name.toLowerCase().includes(q) || id.toLowerCase().includes(q);
 
+  async function finish() {
+    const extra = [
+      unmarked ? `${unmarked} not marked will be recorded as "not checked in".` : "",
+      homeless.length ? `${homeless.length} still need a seat.` : "",
+    ].filter(Boolean).join(" ");
+    if (await confirmDialog({ title: "Finish onboarding?", body: `Check-in is locked and the movement is counted in reports. ${extra}`.trim(), confirmLabel: "Finish onboarding" })) {
+      act({ op: "finish" });
+    }
+  }
+
   return (
-    <div className="space-y-3 pb-24">
-      <div className="card space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h1 className="text-lg font-semibold">{m.from} → {m.to}</h1>
-            <div className="text-sm text-slate-600">{prettyDate(m.date)} · {m.time}</div>
+    <div className="space-y-4 pb-28">
+      <div className="sticky top-14 z-10 -mx-3 border-b border-slate-200 bg-white/95 px-4 pt-3 pb-3 shadow-sm backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold text-ink"><Route from={m.from} to={m.to} /></h1>
+            <div className="text-sm text-slate-500">{prettyDate(m.date)} · {m.time}</div>
           </div>
           <SyncPill online={online && reachable} queued={queued} syncing={syncing} />
         </div>
-        <div className="grid grid-cols-4 gap-2 text-center text-sm">
-          <Count label="Boarded" n={boarded} tone="text-green-700" />
-          <Count label="Absent" n={absent} tone="text-red-700" />
-          <Count label={locked ? "Not checked in" : "Not marked"} n={locked ? notChecked : unmarked} tone="text-amber-700" />
-          <Count label="Total" n={people.length} tone="" />
+        <div className="mt-3 grid grid-cols-4 gap-2">
+          <Count label="Boarded" n={boarded} tone="text-emerald-600" />
+          <Count label="Absent" n={absent} tone="text-red-600" />
+          <Count label={locked ? "Not in" : "To mark"} n={locked ? notChecked : unmarked} tone="text-amber-600" />
+          <Count label="Total" n={people.length} tone="text-ink" />
         </div>
-        {locked && <p className="rounded-md bg-green-50 p-2 text-sm text-green-800">Onboarding finished. Only departure and arrival times can still be recorded.</p>}
+        <div className="mt-3"><Progress value={people.length - unmarked} max={people.length} tone={unmarked === 0 ? "green" : "brand"} /></div>
       </div>
 
+      {locked && (
+        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
+          <div><div className="font-semibold">Onboarding finished</div>Only departure and arrival times can still be recorded.</div>
+        </div>
+      )}
+
       {notice && (
-        <div className={`rounded-md border p-3 text-sm ${notice.tone === "error" ? "border-red-300 bg-red-50 text-red-800" : "border-slate-200 bg-white"}`}>
-          {notice.text} <button className="ml-2 underline" onClick={() => setNotice(null)}>Dismiss</button>
+        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+          <TriangleAlert className="mt-0.5 size-5 shrink-0 text-red-600" />
+          <div className="flex-1">{notice.text}</div>
+          <button aria-label="Dismiss" className="text-red-400 hover:text-red-700" onClick={() => setNotice(null)}><X className="size-4" /></button>
         </div>
       )}
 
       {homeless.length > 0 && !locked && (
-        <div className="card space-y-2 border-amber-300 bg-amber-50">
-          <h2 className="h2">Need a seat ({homeless.length})</h2>
-          <p className="text-sm text-amber-900">Their vehicle is parked or they have no vehicle. Move each one to a vehicle with free seats.</p>
-          {homeless.map((a) => {
-            const sug = suggestVehicle(snap);
-            const sugV = snap.vehicles.find((v) => v.id === sug);
-            return (
-              <div key={a.id} className="flex flex-wrap items-center gap-2 rounded-md bg-white p-2">
-                <span className="font-medium">{a.fullName}</span>
-                <span className="text-xs text-slate-500">{a.personId}</span>
-                <div className="ml-auto flex gap-1">
+        <section className="overflow-hidden rounded-xl border border-amber-300 bg-amber-50">
+          <div className="flex items-center gap-2 px-4 pt-4">
+            <TriangleAlert className="size-5 text-amber-600" />
+            <h2 className="font-semibold text-amber-950">Need a seat ({homeless.length})</h2>
+          </div>
+          <p className="px-4 pt-1 pb-3 text-sm text-amber-900">Their vehicle is parked. Move each one to a vehicle with free seats.</p>
+          <ul className="space-y-2 px-3 pb-3">
+            {homeless.map((a) => {
+              const sug = suggestVehicle(snap);
+              const sugV = snap.vehicles.find((v) => v.id === sug);
+              return (
+                <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-white p-2.5 shadow-xs">
+                  <Avatar name={a.fullName} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium text-ink">{a.fullName}</div>
+                    <div className="text-xs text-slate-500">{a.personId}</div>
+                  </div>
                   {sugV ? (
-                    <button className="btn btn-primary btn-sm" onClick={() => act({ op: "move", assignmentId: a.id, movementVehicleId: sugV.id })}>
-                      Move to {sugV.vehicleId}
+                    <button className="btn btn-primary" onClick={() => act({ op: "move", assignmentId: a.id, movementVehicleId: sugV.id })}>
+                      Move to {sugV.vehicleId}<ArrowRight />
                     </button>
                   ) : (
-                    <span className="text-sm text-red-700">No free seats</span>
+                    <span className="text-sm font-medium text-red-700">No free seats</span>
                   )}
                   <MoveSelect snap={snap} current={a.movementVehicleId} onPick={(v) => act({ op: "move", assignmentId: a.id, movementVehicleId: v })} />
-                  <StatusButtons status={a.status} onSet={(s) => act({ op: "status", assignmentId: a.id, status: s })} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
-      <input className="input" placeholder="Search name or ID…" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
+        <input className="input h-11 rounded-xl pl-10 text-base sm:text-sm" placeholder="Search name or ID…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search passengers" />
+      </div>
 
       {snap.vehicles.map((v) => {
         const driver = people.find((a) => a.personId === v.driverId);
@@ -201,83 +258,98 @@ export function CheckinApp({ movementId }: { movementId: string }) {
         const driverShown = driver && driver.role === "DRIVER" && match(driver.fullName, driver.personId);
         if (q && !shown.length && !driverShown) return null;
         const parked = v.state === "PARKED";
+        const done = riders.filter((a) => a.status !== "PLANNED").length;
         return (
-          <section key={v.id} className={`card space-y-2 ${parked ? "bg-slate-50" : ""}`}>
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="font-semibold">{v.vehicleId} · {v.make} <span className="text-sm font-normal text-slate-500">{v.plate}</span></div>
+          <section key={v.id} className={`overflow-hidden rounded-xl border bg-white shadow-xs ${parked ? "border-dashed border-slate-300 bg-slate-50" : "border-slate-200"}`}>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+              <div className="flex items-center gap-3">
+                <div className={`flex size-9 items-center justify-center rounded-lg ${parked ? "bg-slate-200 text-slate-500" : "bg-brand-50 text-brand-600"}`}>
+                  {parked ? <CircleParking className="size-[18px]" /> : <Bus className="size-[18px]" />}
+                </div>
+                <div>
+                  <div className="font-bold text-ink">{v.vehicleId} <span className="font-medium text-slate-500">· {v.make}</span></div>
+                  <div className="font-mono text-[11px] text-slate-500">{v.plate}</div>
+                </div>
               </div>
-              <div className="text-sm tabular-nums text-slate-600">{parked ? "Parked" : `${seatedIn(snap, v.id).length}/${seats(v)}`}</div>
+              <div className="text-right text-xs text-slate-500">
+                {parked ? (
+                  <span className="badge bg-slate-200 text-slate-600 ring-slate-300">Parked</span>
+                ) : (
+                  <>
+                    <div className="text-sm font-bold text-ink tabular-nums">{seatedIn(snap, v.id).length}/{seats(v)}</div>
+                    {riders.length > 0 && <div>{done} of {riders.length} marked</div>}
+                  </>
+                )}
+              </div>
             </div>
 
             {driver && driver.role === "DRIVER" ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 p-2">
-                <span className="text-xs font-medium uppercase text-slate-500">Driver</span>
-                <span className="font-medium">{driver.fullName}</span>
-                <div className="ml-auto flex gap-1">
-                  <button
-                    disabled={locked}
-                    className={`btn ${driver.status === "BOARDED" ? "border-green-600 bg-green-600 text-white" : ""}`}
-                    onClick={() => act({ op: "driver", movementVehicleId: v.id, present: true })}
-                  >
-                    Present
-                  </button>
-                  <button
-                    disabled={locked}
-                    className={`btn ${driver.status === "ABSENT" ? "border-red-600 bg-red-600 text-white" : ""}`}
-                    onClick={() => {
-                      const affected = riders.filter((a) => a.status !== "ABSENT").length;
-                      if (affected && !confirm(`Mark ${driver.fullName} absent? ${v.vehicleId} will be parked and its ${affected} passenger(s) will need another seat.`)) return;
-                      act({ op: "driver", movementVehicleId: v.id, present: false });
-                    }}
-                  >
-                    Absent
-                  </button>
+              <div className="flex flex-wrap items-center gap-3 bg-slate-50/70 px-4 py-3">
+                <Avatar name={driver.fullName} />
+                <div className="min-w-0 flex-1">
+                  <div className="eyebrow">Driver</div>
+                  <div className="truncate font-semibold text-ink">{driver.fullName}</div>
                 </div>
+                <Toggle
+                  disabled={locked}
+                  value={driver.status === "BOARDED" ? "yes" : driver.status === "ABSENT" ? "no" : null}
+                  yes="Present"
+                  no="Absent"
+                  onYes={() => act({ op: "driver", movementVehicleId: v.id, present: true })}
+                  onNo={async () => {
+                    const affected = riders.filter((a) => a.status !== "ABSENT").length;
+                    if (
+                      affected &&
+                      !(await confirmDialog({
+                        title: `Mark ${driver.fullName} absent?`,
+                        body: `${v.vehicleId} will be parked and its ${affected} passenger${affected > 1 ? "s" : ""} will need another seat.`,
+                        confirmLabel: "Mark absent",
+                        danger: true,
+                      }))
+                    )
+                      return;
+                    act({ op: "driver", movementVehicleId: v.id, present: false });
+                  }}
+                />
               </div>
             ) : (
-              v.driverName && <p className="text-sm text-slate-500">Driver {v.driverName} is riding as a passenger.</p>
+              v.driverName && <p className="bg-slate-50/70 px-4 py-3 text-sm text-slate-500">Driver {v.driverName} is riding as a passenger.</p>
             )}
 
             {!parked && (
               <ul className="divide-y divide-slate-100">
                 {shown.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center gap-2 py-2">
+                  <li key={a.id} className={`flex flex-wrap items-center gap-3 px-4 py-3 transition-colors ${a.status === "BOARDED" ? "bg-emerald-50/40" : a.status === "ABSENT" ? "bg-red-50/40" : ""}`}>
+                    <Avatar name={a.fullName} />
                     <div className="min-w-0 flex-1">
-                      <div className={`truncate font-medium ${a.status === "ABSENT" ? "text-slate-400 line-through" : ""}`}>{a.fullName}</div>
+                      <div className={`truncate font-medium ${a.status === "ABSENT" ? "text-slate-400 line-through" : "text-ink"}`}>{a.fullName}</div>
                       <div className="text-xs text-slate-500">{a.personId}</div>
                     </div>
-                    {!locked && <MoveSelect snap={snap} current={a.movementVehicleId} onPick={(to) => act({ op: "move", assignmentId: a.id, movementVehicleId: to })} />}
-                    <StatusButtons disabled={locked} status={a.status} onSet={(s) => act({ op: "status", assignmentId: a.id, status: s })} />
+                    {!locked && <MoveSelect snap={snap} current={a.movementVehicleId} onPick={(to) => act({ op: "move", assignmentId: a.id, movementVehicleId: to })} compact />}
+                    <Toggle
+                      disabled={locked}
+                      value={a.status === "BOARDED" ? "yes" : a.status === "ABSENT" ? "no" : null}
+                      yes="Boarded"
+                      no="Absent"
+                      onYes={() => act({ op: "status", assignmentId: a.id, status: a.status === "BOARDED" ? "PLANNED" : "BOARDED" })}
+                      onNo={() => act({ op: "status", assignmentId: a.id, status: a.status === "ABSENT" ? "PLANNED" : "ABSENT" })}
+                    />
                   </li>
                 ))}
-                {shown.length === 0 && <li className="py-2 text-sm text-slate-500">No passengers.</li>}
+                {shown.length === 0 && <li className="px-4 py-3 text-sm text-slate-500">No passengers.</li>}
               </ul>
             )}
           </section>
         );
       })}
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 p-3 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
-          <button className="btn" onClick={() => act({ op: "time", field: "departedAt", value: m.departedAt ? null : new Date().toISOString() })}>
-            {m.departedAt ? `Departed ${prettyTime(m.departedAt)} ✕` : "Departed now"}
-          </button>
-          <button className="btn" onClick={() => act({ op: "time", field: "arrivedAt", value: m.arrivedAt ? null : new Date().toISOString() })}>
-            {m.arrivedAt ? `Arrived ${prettyTime(m.arrivedAt)} ✕` : "Arrived now"}
-          </button>
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.04)] backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center gap-2">
+          <TimeButton icon={Navigation} label="Departed" at={m.departedAt} onSet={(value) => act({ op: "time", field: "departedAt", value })} />
+          <TimeButton icon={Flag} label="Arrived" at={m.arrivedAt} onSet={(value) => act({ op: "time", field: "arrivedAt", value })} />
           {!locked && (
-            <button
-              className="btn btn-primary ml-auto"
-              onClick={() => {
-                const extra = [
-                  unmarked ? `${unmarked} not marked will be recorded as "not checked in".` : "",
-                  homeless.length ? `${homeless.length} still need a seat.` : "",
-                ].filter(Boolean).join(" ");
-                if (confirm(`Finish onboarding? Check-in will be locked. ${extra}`)) act({ op: "finish" });
-              }}
-            >
-              Finish onboarding
+            <button className="btn btn-primary btn-lg ml-auto px-4" onClick={finish}>
+              <Check />Finish<span className="hidden sm:inline"> onboarding</span>
             </button>
           )}
         </div>
@@ -288,43 +360,92 @@ export function CheckinApp({ movementId }: { movementId: string }) {
 
 function Count({ label, n, tone }: { label: string; n: number; tone: string }) {
   return (
-    <div className="rounded-md bg-slate-50 p-1.5">
-      <div className={`text-lg font-semibold tabular-nums ${tone}`}>{n}</div>
-      <div className="text-xs text-slate-500">{label}</div>
+    <div className="rounded-lg bg-slate-50 px-1 py-1.5 text-center">
+      <div className={`text-xl leading-tight font-bold tabular-nums ${tone}`}>{n}</div>
+      <div className="text-[11px] text-slate-500">{label}</div>
     </div>
   );
 }
 
 function SyncPill({ online, queued, syncing }: { online: boolean; queued: number; syncing: boolean }) {
-  if (!online) return <span className="badge bg-slate-800 text-white">Offline · {queued} to sync</span>;
-  if (queued > 0 || syncing) return <span className="badge bg-amber-100 text-amber-800">Syncing{queued ? ` ${queued}` : ""}…</span>;
-  return <span className="badge bg-green-100 text-green-800">Saved</span>;
+  if (!online)
+    return (
+      <span className="badge shrink-0 bg-slate-800 text-white ring-slate-800">
+        <CloudOff className="size-3.5" />Offline · {queued} to sync
+      </span>
+    );
+  if (queued > 0 || syncing)
+    return (
+      <span className="badge shrink-0 bg-amber-50 text-amber-800 ring-amber-200">
+        <Loader2 className="size-3.5 animate-spin" />Syncing{queued ? ` ${queued}` : ""}
+      </span>
+    );
+  return (
+    <span className="badge shrink-0 bg-emerald-50 text-emerald-700 ring-emerald-200">
+      <Check className="size-3.5" />Saved
+    </span>
+  );
 }
 
-function StatusButtons({ status, onSet, disabled }: { status: string; onSet: (s: "BOARDED" | "ABSENT" | "PLANNED") => void; disabled?: boolean }) {
+/** Two big buttons, e.g. Boarded / Absent. Tapping the active one clears it (for passengers). */
+function Toggle({
+  value,
+  yes,
+  no,
+  onYes,
+  onNo,
+  disabled,
+}: {
+  value: "yes" | "no" | null;
+  yes: string;
+  no: string;
+  onYes: () => void;
+  onNo: () => void;
+  disabled?: boolean;
+}) {
+  const base = "flex h-10 items-center gap-1.5 px-3 text-sm font-semibold transition-colors disabled:opacity-60";
   return (
-    <div className="flex gap-1">
+    <div className="flex overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xs">
       <button
         disabled={disabled}
-        className={`btn min-w-20 ${status === "BOARDED" ? "border-green-600 bg-green-600 text-white" : ""}`}
-        onClick={() => onSet(status === "BOARDED" ? "PLANNED" : "BOARDED")}
+        aria-pressed={value === "yes"}
+        className={`${base} ${value === "yes" ? "bg-emerald-600 text-white" : "text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"}`}
+        onClick={onYes}
       >
-        Boarded
+        <UserCheck className="size-4" />{yes}
       </button>
       <button
         disabled={disabled}
-        className={`btn min-w-16 ${status === "ABSENT" ? "border-red-600 bg-red-600 text-white" : ""}`}
-        onClick={() => onSet(status === "ABSENT" ? "PLANNED" : "ABSENT")}
+        aria-pressed={value === "no"}
+        className={`${base} border-l border-slate-200 ${value === "no" ? "bg-red-600 text-white" : "text-slate-600 hover:bg-red-50 hover:text-red-700"}`}
+        onClick={onNo}
       >
-        Absent
+        <UserX className="size-4" />{no}
       </button>
     </div>
   );
 }
 
-function MoveSelect({ snap, current, onPick }: { snap: Snapshot; current: string | null; onPick: (mvId: string) => void }) {
+function TimeButton({ icon: Icon, label, at, onSet }: { icon: typeof Flag; label: string; at: string | null; onSet: (v: string | null) => void }) {
+  return at ? (
+    <button
+      className="btn h-11 border-brand-200 bg-brand-50 text-brand-800 hover:bg-brand-100"
+      onClick={async () => {
+        if (await confirmDialog({ title: `Clear the ${label.toLowerCase()} time?`, body: `Recorded at ${prettyTime(at)}.`, confirmLabel: "Clear" })) onSet(null);
+      }}
+    >
+      <Icon />{label} {prettyTime(at)}
+    </button>
+  ) : (
+    <button className="btn h-11" onClick={() => onSet(new Date().toISOString())}>
+      <Icon />{label}
+    </button>
+  );
+}
+
+function MoveSelect({ snap, current, onPick, compact }: { snap: Snapshot; current: string | null; onPick: (mvId: string) => void; compact?: boolean }) {
   return (
-    <select className="input w-auto py-1 text-xs" value="" onChange={(e) => e.target.value && onPick(e.target.value)} aria-label="Move to vehicle">
+    <select className={`input h-10 w-auto text-xs ${compact ? "max-w-24" : ""}`} value="" onChange={(e) => e.target.value && onPick(e.target.value)} aria-label="Move to vehicle">
       <option value="">Move…</option>
       {snap.vehicles
         .filter((v) => v.state === "MOVING" && v.id !== current)

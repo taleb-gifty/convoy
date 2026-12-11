@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CloudDownload, CloudCheck } from "lucide-react";
 import { loadSnapshot as loadLocal, pending, saveSnapshot } from "@/lib/offlineStore";
 import type { Snapshot } from "@/lib/checkin";
 
@@ -45,5 +46,13 @@ export function SaveOffline({ ids }: { ids: string[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  return state ? <p className="text-xs text-slate-500">{state}</p> : null;
+  if (!state) return null;
+  const done = !state.startsWith("Saving");
+  const Icon = done ? CloudCheck : CloudDownload;
+  return (
+    <p className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${done ? "bg-emerald-50 text-emerald-800" : "bg-brand-50 text-brand-800"}`}>
+      <Icon className="size-4 shrink-0" />
+      {state}
+    </p>
+  );
 }
