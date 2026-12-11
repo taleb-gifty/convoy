@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Roboto, Roboto_Mono } from "next/font/google";
 import { FeedbackHost } from "@/components/feedback";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { ThemeSync } from "@/components/ThemeToggle";
 import "./globals.css";
 
 const roboto = Roboto({ variable: "--font-roboto", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
@@ -23,7 +24,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // suppressHydrationWarning: the theme script sets the "dark" class before React loads.
+    // suppressHydrationWarning: the theme script sets data-theme before React loads.
     <html lang="en" className={`${roboto.variable} ${robotoMono.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {children}
         <FeedbackHost />
+        <ThemeSync />
       </body>
     </html>
   );

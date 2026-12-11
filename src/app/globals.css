@@ -6,7 +6,7 @@
  * links (white text on #009EDB is too low-contrast), near-black text, white
  * surfaces and Roboto.
  */
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
@@ -40,7 +40,7 @@
  * always uses the light palette.
  */
 @media screen {
-  .dark {
+  [data-theme="dark"] {
     color-scheme: dark;
     --color-ink: #e8ecf1;
     --color-canvas: #0d1117;
@@ -106,28 +106,28 @@
   }
 
   /* Mid shades used as text need to be lighter on a dark surface. */
-  .dark .text-brand-600,
-  .dark .link {
+  [data-theme="dark"] .text-brand-600,
+  [data-theme="dark"] .link {
     color: #4cc3f0;
   }
-  .dark .text-brand-500 {
+  [data-theme="dark"] .text-brand-500 {
     color: #26b0e6;
   }
-  .dark .text-emerald-600 {
+  [data-theme="dark"] .text-emerald-600 {
     color: var(--color-emerald-400);
   }
-  .dark .text-red-600 {
+  [data-theme="dark"] .text-red-600 {
     color: var(--color-red-400);
   }
-  .dark .text-amber-600 {
+  [data-theme="dark"] .text-amber-600 {
     color: var(--color-amber-400);
   }
-  .dark .btn-primary:hover {
+  [data-theme="dark"] .btn-primary:hover {
     background-color: #00639a;
     border-color: #00639a;
   }
   /* The black-lettered UN logo turns white. */
-  .dark .logo-adaptive {
+  [data-theme="dark"] .logo-adaptive {
     filter: brightness(0) invert(1);
   }
 }

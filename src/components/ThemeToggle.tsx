@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 
 export type ThemeChoice = "light" | "dark" | "system";
@@ -19,7 +19,7 @@ function read(): ThemeChoice {
 
 function apply(choice: ThemeChoice) {
   const dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.classList.toggle("dark", dark);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
 }
 
 function subscribe(fn: () => void) {
@@ -76,4 +76,11 @@ export function ThemeToggle({ compact }: { compact?: boolean }) {
       })}
     </div>
   );
+}
+
+/** Re-applies the saved theme once the page has started, and follows the device while on "System". */
+export function ThemeSync() {
+  useSyncExternalStore(subscribe, read, () => "system" as ThemeChoice);
+  useEffect(() => apply(read()), []);
+  return null;
 }
