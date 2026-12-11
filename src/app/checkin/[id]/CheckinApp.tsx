@@ -22,6 +22,7 @@ import { dequeue, enqueue, loadSnapshot, pending, saveSnapshot } from "@/lib/off
 import { prettyDate, prettyTime } from "@/lib/format";
 import { confirmDialog, toast } from "@/components/feedback";
 import { Avatar, Progress, Route } from "@/components/ui";
+import { IncidentDialog } from "@/components/IncidentDialog";
 
 type DistOp<T> = T extends Op ? Omit<T, "opId" | "at"> : never;
 type NewOp = DistOp<Op>;
@@ -178,7 +179,7 @@ export function CheckinApp({ movementId }: { movementId: string }) {
 
   return (
     <div className="space-y-4 pb-28">
-      <div className="sticky top-14 z-10 -mx-3 border-b border-slate-200 bg-white/95 px-4 pt-3 pb-3 shadow-sm backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+      <div className="sticky top-14 z-10 -mx-3 border-b border-slate-200 bg-surface/95 px-4 pt-3 pb-3 shadow-sm backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-lg font-bold text-ink"><Route from={m.from} to={m.to} /></h1>
@@ -222,7 +223,7 @@ export function CheckinApp({ movementId }: { movementId: string }) {
               const sug = suggestVehicle(snap);
               const sugV = snap.vehicles.find((v) => v.id === sug);
               return (
-                <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-white p-2.5 shadow-xs">
+                <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-surface p-2.5 shadow-xs">
                   <Avatar name={a.fullName} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium text-ink">{a.fullName}</div>
@@ -260,7 +261,7 @@ export function CheckinApp({ movementId }: { movementId: string }) {
         const parked = v.state === "PARKED";
         const done = riders.filter((a) => a.status !== "PLANNED").length;
         return (
-          <section key={v.id} className={`overflow-hidden rounded-xl border bg-white shadow-xs ${parked ? "border-dashed border-slate-300 bg-slate-50" : "border-slate-200"}`}>
+          <section key={v.id} className={`overflow-hidden rounded-xl border bg-surface shadow-xs ${parked ? "border-dashed border-slate-300 bg-slate-50" : "border-slate-200"}`}>
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
               <div className="flex items-center gap-3">
                 <div className={`flex size-9 items-center justify-center rounded-lg ${parked ? "bg-slate-200 text-slate-500" : "bg-brand-50 text-brand-600"}`}>
@@ -343,7 +344,15 @@ export function CheckinApp({ movementId }: { movementId: string }) {
         );
       })}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.04)] backdrop-blur">
+      <div className="flex justify-center pt-2">
+        <IncidentDialog
+          movementId={m.id}
+          className="btn btn-ghost text-amber-700 hover:bg-amber-50"
+          vehicles={snap.vehicles.map((v) => ({ code: v.vehicleId, label: `${v.vehicleId} · ${v.make} (${v.plate})` }))}
+        />
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-surface/95 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.04)] backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center gap-2">
           <TimeButton icon={Navigation} label="Departed" at={m.departedAt} onSet={(value) => act({ op: "time", field: "departedAt", value })} />
           <TimeButton icon={Flag} label="Arrived" at={m.arrivedAt} onSet={(value) => act({ op: "time", field: "arrivedAt", value })} />
@@ -370,7 +379,7 @@ function Count({ label, n, tone }: { label: string; n: number; tone: string }) {
 function SyncPill({ online, queued, syncing }: { online: boolean; queued: number; syncing: boolean }) {
   if (!online)
     return (
-      <span className="badge shrink-0 bg-slate-800 text-white ring-slate-800">
+      <span className="badge shrink-0 bg-[#1f2937] text-white ring-[#1f2937]">
         <CloudOff className="size-3.5" />Offline · {queued} to sync
       </span>
     );
@@ -405,7 +414,7 @@ function Toggle({
 }) {
   const base = "flex h-10 items-center gap-1.5 px-3 text-sm font-semibold transition-colors disabled:opacity-60";
   return (
-    <div className="flex overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xs">
+    <div className="flex overflow-hidden rounded-lg border border-slate-200 bg-surface shadow-xs">
       <button
         disabled={disabled}
         aria-pressed={value === "yes"}

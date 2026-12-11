@@ -36,7 +36,7 @@ export default async function CheckinList() {
           return (
             <li key={m.id}>
               {/* Plain link: a full page load lets the offline cache keep this page. */}
-              <a href={`/checkin/${m.id}`} className={`group flex items-center gap-4 rounded-xl border bg-white p-4 shadow-xs transition-all hover:shadow-md ${isToday ? "border-brand-300 ring-1 ring-brand-200" : "border-slate-200"}`}>
+              <a href={`/checkin/${m.id}`} className={`group flex items-center gap-4 rounded-xl border bg-surface p-4 shadow-xs transition-all hover:shadow-md ${isToday ? "border-brand-300 ring-1 ring-brand-200" : "border-slate-200"}`}>
                 <div className={`flex w-14 shrink-0 flex-col items-center rounded-lg py-1.5 ${isToday ? "bg-brand-600 text-white" : "bg-slate-100 text-ink"}`}>
                   <span className="text-[10px] font-semibold uppercase opacity-80">{isToday ? "Today" : prettyDate(m.date).split(",")[0]}</span>
                   <span className="text-lg leading-tight font-bold">{m.time}</span>

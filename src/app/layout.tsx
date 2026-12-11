@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Roboto, Roboto_Mono } from "next/font/google";
 import { FeedbackHost } from "@/components/feedback";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const roboto = Roboto({ variable: "--font-roboto", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
@@ -13,11 +14,20 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Convoy", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#009edb" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#009edb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d1117" },
+  ],
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${roboto.variable} ${robotoMono.variable} h-full antialiased`}>
+    // suppressHydrationWarning: the theme script sets the "dark" class before React loads.
+    <html lang="en" className={`${roboto.variable} ${robotoMono.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         {children}
         <FeedbackHost />

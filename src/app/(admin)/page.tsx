@@ -201,7 +201,7 @@ function NextMovement({ m }: { m: Next }) {
     : { href: `/checkin/${m.id}`, label: "Open check-in", icon: ClipboardCheck };
 
   return (
-    <div className="relative h-full overflow-hidden rounded-xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 p-6 text-white shadow-lg">
+    <div className="relative h-full overflow-hidden rounded-xl bg-gradient-to-br from-[#009edb] via-[#0077b6] to-[#00639a] p-6 text-white shadow-lg">
       {/* Faint UN emblem as a watermark */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/un-emblem.png" alt="" className="pointer-events-none absolute -right-10 -bottom-12 w-64 opacity-[0.12] brightness-0 invert" />
@@ -225,13 +225,13 @@ function NextMovement({ m }: { m: Next }) {
         </div>
         <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/20">
           <div
-            className={`h-full rounded-full ${people.length > capacity ? "bg-red-300" : "bg-white"}`}
+            className={`h-full rounded-full ${people.length > capacity ? "bg-red-300" : "bg-surface"}`}
             style={{ width: `${Math.min(100, Math.round(((isDraft ? seated : boarded) / Math.max(1, people.length)) * 100))}%` }}
           />
         </div>
         {people.length > capacity && <p className="mt-2 text-sm font-medium text-red-100">Short of {people.length - capacity} seats</p>}
 
-        <Link href={action.href} className="btn mt-6 border-white bg-white text-brand-700 hover:border-white hover:bg-brand-50 hover:text-brand-800">
+        <Link href={action.href} className="btn mt-6 border-white bg-white text-[#00639a] hover:border-white hover:bg-[#e8f6fd] hover:text-[#00507c]">
           <action.icon />
           {action.label}
         </Link>
@@ -259,7 +259,7 @@ function DateTile({ date }: { date: Date }) {
   const month = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(d);
   const wd = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(d);
   return (
-    <div className="flex w-12 shrink-0 flex-col items-center rounded-lg border border-slate-200 bg-white py-1 text-center shadow-xs">
+    <div className="flex w-12 shrink-0 flex-col items-center rounded-lg border border-slate-200 bg-surface py-1 text-center shadow-xs">
       <span className="text-[10px] font-semibold tracking-wide text-brand-600 uppercase">{month}</span>
       <span className="text-lg leading-tight font-bold text-ink tabular-nums">{d.getUTCDate()}</span>
       <span className="text-[10px] text-slate-500">{wd}</span>

@@ -54,3 +54,18 @@ export const STATUS_LABEL: Record<string, string> = {
   ABSENT: "Absent",
   NOT_CHECKED_IN: "Not checked in",
 };
+
+/** Convert a local date and time (in the app timezone) to the real instant. */
+export function localToUtc(dateYmd: string, hhmm: string): Date {
+  const [y, mo, d] = dateYmd.split("-").map(Number);
+  const [h, mi] = hhmm.split(":").map(Number);
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  // How far the timezone is from UTC at that moment (handles summer time).
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date(guess))
+      .map((p) => [p.type, p.value]),
+  );
+  const asLocal = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+  return new Date(guess - (asLocal - guess));
+}

@@ -39,7 +39,7 @@ export function FileDrop({ hint, name = "file" }: { hint: React.ReactNode; name?
         over ? "border-brand-500 bg-brand-50" : "border-slate-200 bg-slate-50/60 hover:border-brand-300 hover:bg-brand-50/40"
       } ${pending ? "pointer-events-none opacity-70" : ""}`}
     >
-      <div className="flex size-11 items-center justify-center rounded-full bg-white text-brand-600 shadow-sm ring-1 ring-slate-200">
+      <div className="flex size-11 items-center justify-center rounded-full bg-surface text-brand-600 shadow-sm ring-1 ring-slate-200">
         {pending ? <Spinner className="size-5" /> : <FileUp className="size-5" />}
       </div>
       <div className="text-sm">

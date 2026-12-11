@@ -10,7 +10,7 @@ export function IssueList({ issues, tone }: { issues: Issue[]; tone: "error" | "
         <li key={i} className="flex gap-2.5 px-3.5 py-2">
           <Icon className={`mt-0.5 size-4 shrink-0 ${err ? "text-red-500" : "text-amber-500"}`} />
           <span>
-            {e.line !== null && <span className="mr-1.5 rounded bg-white/70 px-1.5 py-0.5 font-mono text-[11px] ring-1 ring-black/5">Line {e.line}</span>}
+            {e.line !== null && <span className="mr-1.5 rounded bg-surface/70 px-1.5 py-0.5 font-mono text-[11px] ring-1 ring-black/5">Line {e.line}</span>}
             {e.message}
           </span>
         </li>

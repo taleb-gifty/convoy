@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  ChartColumnIncreasing,
   Bus,
   ClipboardCheck,
   FileSpreadsheet,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { logoutAction } from "@/server/admin";
 import { Avatar } from "./ui";
+import { ThemeToggle } from "./ThemeToggle";
 
 type Item = { href: string; label: string; icon: LucideIcon; badge?: number; full?: boolean };
 
@@ -63,6 +65,7 @@ export function AppShell({
     {
       title: "Records",
       items: [
+        { href: "/statistics", label: "Statistics", icon: ChartColumnIncreasing },
         { href: "/reports", label: "Reports", icon: BarChart3 },
         { href: "/people", label: "People", icon: Users },
       ],
@@ -81,7 +84,7 @@ export function AppShell({
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-5 pt-5 pb-4">
         <Link href="/" className="block" aria-label="Convoy home">
-          <Image src="/brand/un-logo.png" alt="United Nations" width={727} height={232} priority className="h-9 w-auto" />
+          <Image src="/brand/un-logo.png" alt="United Nations" width={727} height={232} priority className="logo-adaptive h-9 w-auto" />
           <div className="mt-2.5 flex items-center gap-2">
             <span className="text-[15px] font-bold tracking-tight text-ink">Convoy</span>
             <span className="rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-brand-700 uppercase">Movements</span>
@@ -107,7 +110,7 @@ export function AppShell({
                     <it.icon className={`size-[18px] ${active ? "text-brand-600" : "text-slate-400 group-hover:text-slate-600"}`} />
                     <span className="flex-1">{it.label}</span>
                     {!!it.badge && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums group-hover:bg-white" title={`${it.badge} draft`}>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums group-hover:bg-surface" title={`${it.badge} draft`}>
                         {it.badge}
                       </span>
                     )}
@@ -130,6 +133,7 @@ export function AppShell({
       </nav>
 
       <div className="border-t border-slate-100 p-3">
+        <div className="px-1 pb-2"><ThemeToggle /></div>
         <div className="flex items-center gap-3 rounded-lg px-2 py-2">
           <Avatar name={user.name} />
           <div className="min-w-0 flex-1">
@@ -148,17 +152,17 @@ export function AppShell({
 
   return (
     <div className="flex min-h-full flex-1">
-      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white lg:block">{nav}</aside>
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-surface lg:block">{nav}</aside>
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="animate-fade absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
-          <aside className="animate-drawer absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-2xl">{nav}</aside>
+          <div className="animate-fade absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
+          <aside className="animate-drawer absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface shadow-2xl">{nav}</aside>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:hidden">
+        <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-surface/90 px-4 backdrop-blur lg:hidden">
           <button className="btn btn-ghost btn-icon -ml-2" aria-label="Open menu" onClick={() => setOpen(true)}>
             <Menu className="size-5!" />
           </button>

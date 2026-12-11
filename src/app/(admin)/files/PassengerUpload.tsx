@@ -42,7 +42,7 @@ export function PassengerUpload() {
       {state.step === "preview" && (
         <div className="space-y-4">
           <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-white text-brand-600 shadow-xs ring-1 ring-slate-200"><FileSpreadsheet className="size-5" /></div>
+            <div className="flex size-10 items-center justify-center rounded-lg bg-surface text-brand-600 shadow-xs ring-1 ring-slate-200"><FileSpreadsheet className="size-5" /></div>
             <div className="min-w-0 flex-1">
               <div className="truncate font-mono text-sm font-medium text-ink">{state.filename}</div>
               <div className="text-xs text-emerald-700">Checked, ready to import</div>

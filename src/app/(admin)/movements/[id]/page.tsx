@@ -27,6 +27,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { PageHeader, Route, StatCard } from "@/components/ui";
 import { movementRow } from "@/lib/report";
 import { SeatingBoard } from "./SeatingBoard";
+import { IncidentDialog } from "@/components/IncidentDialog";
+import { IncidentList } from "@/components/IncidentList";
 
 export async function generateMetadata({ params }: PageProps<"/movements/[id]">) {
   const { id } = await params;
@@ -51,6 +53,7 @@ export default async function MovementPage({ params }: PageProps<"/movements/[id
       file: true,
       vehicles: { orderBy: { sortOrder: "asc" } },
       assignments: { orderBy: { fullName: "asc" } },
+      incidents: { orderBy: { occurredAt: "desc" } },
     },
   });
   if (!m) notFound();
@@ -166,6 +169,20 @@ export default async function MovementPage({ params }: PageProps<"/movements/[id
           id: a.id, personId: a.personId, fullName: a.fullName, role: a.role, movementVehicleId: a.movementVehicleId, status: a.status,
         }))}
       />
+
+      <section className="card-flush mt-6">
+        <div className="card-header">
+          <h2 className="h2">Incidents{m.incidents.length > 0 && <span className="ml-2 text-sm font-normal text-slate-500">{m.incidents.length}</span>}</h2>
+          {m.status !== "DRAFT" && (
+            <IncidentDialog
+              movementId={m.id}
+              className="btn btn-sm"
+              vehicles={m.vehicles.map((v) => ({ code: v.vehicleId, label: `${v.vehicleId} · ${v.make} (${v.plate})` }))}
+            />
+          )}
+        </div>
+        <IncidentList items={m.incidents} canDelete empty={m.status === "DRAFT" ? "Incidents can be reported once the movement is finalized." : "No incidents reported."} />
+      </section>
     </>
   );
 }

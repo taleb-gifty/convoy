@@ -71,7 +71,7 @@ export default async function NewMovementPage({ searchParams }: PageProps<"/move
                     <div className="font-semibold text-ink">{prettyDate(f.movementDate)}</div>
                     <div className="mt-0.5 truncate font-mono text-xs text-slate-500">{f.filename}</div>
                     <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                      <span className="rounded-full bg-white px-2 py-0.5 text-slate-600 ring-1 ring-slate-200">{f._count.rows} passengers</span>
+                      <span className="rounded-full bg-surface px-2 py-0.5 text-slate-600 ring-1 ring-slate-200">{f._count.rows} passengers</span>
                       {f.movements.length > 0 && (
                         <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 ring-1 ring-amber-200">used {f.movements.length}×</span>
                       )}

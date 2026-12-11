@@ -39,7 +39,7 @@ export default async function VehiclesPage() {
                   </div>
                   <div>
                     <div className="font-bold text-ink">{v.id} <span className="font-medium text-slate-500">· {v.make}</span></div>
-                    <span className="mt-1 inline-block rounded-md border-2 border-slate-800 bg-white px-1.5 font-mono text-xs font-bold tracking-wider text-slate-800">{v.plate}</span>
+                    <span className="mt-1 inline-block rounded-md border-2 border-slate-800 bg-surface px-1.5 font-mono text-xs font-bold tracking-wider text-slate-800">{v.plate}</span>
                   </div>
                 </div>
                 {v.active ? (

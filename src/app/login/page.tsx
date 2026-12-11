@@ -15,7 +15,7 @@ export default async function LoginPage() {
 
   return (
     <main className="grid flex-1 lg:grid-cols-2">
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#009edb] via-[#0077b6] to-[#00507c] p-12 text-white lg:flex lg:flex-col lg:justify-between">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/un-emblem.png" alt="" className="pointer-events-none absolute -right-24 -bottom-24 w-[34rem] opacity-[0.1] brightness-0 invert" />
         <div className="relative flex items-center gap-3">
@@ -45,9 +45,9 @@ export default async function LoginPage() {
         <p className="relative text-sm text-brand-100/80">United Nations</p>
       </section>
 
-      <section className="flex items-center justify-center bg-white px-6 py-12">
+      <section className="flex items-center justify-center bg-surface px-6 py-12">
         <div className="w-full max-w-sm">
-          <Image src="/brand/un-logo.png" alt="United Nations" width={727} height={232} priority className="h-12 w-auto" />
+          <Image src="/brand/un-logo.png" alt="United Nations" width={727} height={232} priority className="logo-adaptive h-12 w-auto" />
           <h1 className="mt-8 text-2xl font-bold tracking-tight text-ink">{firstRun ? "Set up Convoy" : "Sign in to Convoy"}</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             {firstRun ? "Create the first admin account. You can add other people afterwards." : "Welcome back. Enter your details to continue."}

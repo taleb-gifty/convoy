@@ -36,6 +36,21 @@ enum AttendanceStatus {
   NOT_CHECKED_IN
 }
 
+enum IncidentCategory {
+  BREAKDOWN
+  ACCIDENT
+  DELAY
+  SECURITY
+  MEDICAL
+  OTHER
+}
+
+enum IncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
 model User {
   id           String    @id @default(cuid())
   email        String    @unique
@@ -133,6 +148,7 @@ model Movement {
   updatedAt    DateTime          @updatedAt
   vehicles     MovementVehicle[]
   assignments  Assignment[]
+  incidents    Incident[]
 
   @@index([date])
 }
@@ -185,4 +201,22 @@ model AuditLog {
 
   @@index([at])
   @@index([entity, entityId])
+}
+
+/// Something that went wrong on a movement: a breakdown, an accident, a delay...
+model Incident {
+  id             String           @id @default(cuid())
+  movementId     String
+  movement       Movement         @relation(fields: [movementId], references: [id], onDelete: Cascade)
+  category       IncidentCategory
+  severity       IncidentSeverity @default(LOW)
+  vehicleCode    String? // e.g. V03, when one vehicle was involved
+  description    String
+  occurredAt     DateTime         @default(now())
+  reportedById   String?
+  reportedByName String?
+  createdAt      DateTime         @default(now())
+
+  @@index([movementId])
+  @@index([occurredAt])
 }

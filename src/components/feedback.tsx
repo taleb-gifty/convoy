@@ -82,7 +82,7 @@ function HostView({ toasts: list, confirm }: { toasts: Toast[]; confirm: Confirm
         {list.map((t) => {
           const { icon: Icon, cls } = TONE[t.tone];
           return (
-            <div key={t.id} role="status" className="animate-toast pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-sm shadow-lg ring-1 ring-black/5">
+            <div key={t.id} role="status" className="animate-toast pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-slate-200 bg-surface p-3.5 text-sm shadow-lg ring-1 ring-black/5">
               <Icon className={`mt-0.5 size-5 shrink-0 ${cls}`} />
               <p className="flex-1 text-slate-800">{t.text}</p>
               <button aria-label="Dismiss" className="text-slate-400 hover:text-slate-700" onClick={() => dismiss(t.id)}>
@@ -111,7 +111,7 @@ function ConfirmView({ c }: { c: Confirm }) {
         answer(false);
       }}
       onClick={(e) => e.target === ref.current && answer(false)}
-      className="animate-fade m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-white p-0 shadow-2xl"
+      className="animate-fade m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-surface p-0 shadow-2xl"
     >
       <div className="flex gap-4 p-6">
         <div className={`flex size-10 shrink-0 items-center justify-center rounded-full ${c.danger ? "bg-red-50 text-red-600" : "bg-brand-50 text-brand-600"}`}>

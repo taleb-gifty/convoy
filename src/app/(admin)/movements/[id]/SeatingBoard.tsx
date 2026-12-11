@@ -198,7 +198,7 @@ export function SeatingBoard({
           <Drop
             id={UNSEATED}
             disabled={!editable}
-            className={`rounded-xl border-2 border-dashed p-4 transition-colors ${unseated.length ? "border-red-200 bg-red-50/50" : "border-slate-200 bg-white/50"}`}
+            className={`rounded-xl border-2 border-dashed p-4 transition-colors ${unseated.length ? "border-red-200 bg-red-50/50" : "border-slate-200 bg-surface/50"}`}
           >
             <div className="mb-2.5 flex items-center gap-2">
               <h3 className="text-sm font-semibold text-ink">Without a seat</h3>
@@ -225,7 +225,7 @@ export function SeatingBoard({
                 key={v.id}
                 id={v.id}
                 disabled={!editable || parked}
-                className={`flex flex-col rounded-xl border bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-shadow ${parked ? "border-dashed border-slate-300 bg-slate-50/80" : "border-slate-200/80"}`}
+                className={`flex flex-col rounded-xl border bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-shadow ${parked ? "border-dashed border-slate-300 bg-slate-50/80" : "border-slate-200/80"}`}
               >
                 <div className="flex items-start justify-between gap-3 p-4 pb-3">
                   <div className="flex items-center gap-3">
@@ -323,7 +323,7 @@ function Chip({
       ref={setNodeRef}
       style={style}
       className={`group inline-flex max-w-full items-center gap-1.5 rounded-full border py-0.5 pr-1 pl-0.5 text-xs transition-shadow ${
-        hl ? "border-amber-300 bg-amber-50 ring-2 ring-amber-200" : "border-slate-200 bg-white hover:border-slate-300"
+        hl ? "border-amber-300 bg-amber-50 ring-2 ring-amber-200" : "border-slate-200 bg-surface hover:border-slate-300"
       } ${isDragging ? "shadow-xl ring-2 ring-brand-300" : ""} ${a.status === "ABSENT" ? "opacity-50" : ""}`}
     >
       <span {...listeners} {...attributes} className={`flex min-w-0 items-center gap-1.5 ${editable ? "cursor-grab touch-none active:cursor-grabbing" : ""}`} title={`${a.fullName} · ${a.personId}`}>
