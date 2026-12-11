@@ -1,5 +1,7 @@
 [build]
-  command = "node scripts/check-db-env.mjs && npx prisma generate && npx prisma migrate deploy && npm run build"
+  command = "npx prisma generate && npm run build"
+  # Database migrations (netlify/database/migrations) are applied by Netlify Database
+  # right before a production deploy is published; a failed migration blocks it.
   publish = ".next"
 
 [build.environment]

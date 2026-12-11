@@ -48,10 +48,10 @@ They cover the CSV checks (against the real files in `../Passengers Files` and `
 
 1. Put this folder in a Git repository (GitHub, GitLab or Bitbucket) and push it.
 2. In Netlify: **Add new site → Import an existing project**, pick the repository. Build settings come from `netlify.toml`.
-3. Add a database: **Extensions → Neon** (Netlify DB), or run `npx netlify db init`. It sets `NETLIFY_DATABASE_URL`, which the app and migrations use automatically.
-4. **Site configuration → Environment variables**: add `BACKUP_SECRET` (any long random string).
-5. Deploy. The build runs the database migrations first.
+3. Database: nothing to set up. The app uses **Netlify Database** (`@netlify/database` is a dependency), so Netlify creates it on the first deploy and sets `NETLIFY_DB_URL`. Netlify Database needs a credit-based plan.
+4. **Project configuration → Environment variables**: add `BACKUP_SECRET` (any long random string).
+5. Deploy. Netlify applies the migrations in `netlify/database/migrations/` just before the deploy goes live; a failed migration blocks the deploy. Deploy previews get their own copy of the database.
 6. Open the site and create the first admin on the login page. Then add the boarding officer under **Users**.
 7. Optional: **Domain management** to use your own domain instead of `*.netlify.app`.
 
-Backups: a scheduled function (`netlify/functions/monthly-backup.mts`) saves a full gzipped JSON copy to Netlify Blobs on the 1st of each month; they're listed under **Reports → Backups**. Neon also keeps point-in-time restore.
+Backups: a scheduled function (`netlify/functions/monthly-backup.mts`) saves a full gzipped JSON copy to Netlify Blobs on the 1st of each month; they're listed under **Reports → Backups**. Netlify Database also keeps its own history for restores.
